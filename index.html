@@ -9,37 +9,50 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:linear-gradient(100deg,var(--acc2),var(--acc));color:var(--accInk);border-bottom:6px solid light-dark(#d97706,#b45309)}
-header div{max-width:860px;margin:0 auto;padding:28px 16px 24px}
-main{max-width:860px;margin:0 auto;padding:28px 16px 64px}
-h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 6px;font-weight:900;letter-spacing:-.02em}
-p.slogan{font-size:19px;font-style:italic;font-weight:600;margin:0}
-p.lead{color:var(--mute);margin:0 0 24px}
-#drop{display:block;border:2px dashed var(--line);border-radius:16px;background:var(--card);padding:48px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+header div{max-width:1100px;margin:0 auto;padding:16px 16px 14px}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 2px;font-weight:900;letter-spacing:-.02em}
+p.slogan{font-size:16px;font-style:italic;font-weight:600;margin:0}
+p.lead{color:var(--mute);margin:0 0 14px;font-size:15px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+#drop{display:flex;flex-direction:column;justify-content:center;gap:2px;border:2px dashed var(--line);border-radius:14px;background:var(--card);padding:26px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
 #drop.over{border-color:var(--acc);background:light-dark(#fff6e0,#2a2010)}
-#drop strong{font-size:20px;display:block}
-#drop span{color:var(--mute)}
+#drop.has{border-style:solid;border-color:var(--ok);padding:14px 16px;background:light-dark(#eefaf2,#13241a)}
+#drop.flash{animation:flash .6s}
+@keyframes flash{from{background:light-dark(#c9f2d6,#1f4a2d)}}
+@media(prefers-reduced-motion:reduce){#drop.flash{animation:none}}
+#drop strong{font-size:18px}
+#drop.has strong{color:var(--ok)}
+#drop span{color:var(--mute);font-size:14px}
 #file{position:absolute;width:1px;height:1px;opacity:0}
 #drop:focus-within{outline:3px solid var(--acc);outline-offset:3px}
-fieldset{border:1px solid var(--line);border-radius:12px;margin:20px 0;padding:12px 16px;background:var(--card)}
-legend{font-weight:600;padding:0 6px}
-label.opt{display:flex;gap:10px;align-items:center;min-height:40px}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:6px 14px 8px;background:var(--card)}
+legend{font-weight:600;padding:0 6px;font-size:14px}
+label.opt{display:flex;gap:10px;align-items:center;min-height:34px;font-size:15px}
 label.opt input{width:20px;height:20px;accent-color:var(--acc)}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--acc);color:var(--accInk)}
+.btns{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#one{grid-column:1/-1}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:var(--accInk)}
 button.alt{background:var(--acc2)}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.mini{min-height:32px;padding:4px 12px;font-size:14px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;flex:1 1 200px}
+#bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}
 #bar div{height:100%;width:0;background:var(--acc);transition:width .1s}
-#status{color:var(--mute);font-size:15px}
-ul{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:420px;overflow:auto}
-li{display:flex;gap:12px;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:15px}
+#status{color:var(--mute);font-size:14px;margin:6px 0 0}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.panel h2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;padding:8px 8px 8px 14px;font-size:15px;border-bottom:1px solid var(--line)}
+#count{font-weight:700}
+ul{list-style:none;padding:0;margin:0;max-height:min(52vh,460px);overflow:auto}
+li{display:flex;gap:10px;justify-content:space-between;padding:4px 14px;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
 li:first-child{border-top:0}
 li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 li .s{flex:none;color:var(--mute)}
 li.ok .s{color:var(--ok)}li.err .s{color:var(--err)}
-footer{margin-top:32px;color:var(--mute);font-size:14px}
+.empty{padding:28px 14px;color:var(--mute);text-align:center;font-size:14px}
+footer{margin-top:20px;color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
@@ -50,27 +63,36 @@ footer{margin-top:32px;color:var(--mute);font-size:14px}
 <main>
   <p class="lead">Arrastra tus PDF (sueltos o dentro de un ZIP) y te devolvemos la primera hoja de cada uno separada del resto. Todo ocurre en tu navegador: no se envía nada a ningún servidor.</p>
 
-  <label id="drop">
-    <input id="file" type="file" accept="application/pdf,.pdf,application/zip,.zip" multiple>
-    <strong>Arrastra aquí los PDF o un ZIP</strong>
-    <span>o haz clic para elegirlos</span>
-  </label>
+  <div class="grid">
+    <section>
+      <label id="drop">
+        <input id="file" type="file" accept="application/pdf,.pdf,application/zip,.zip" multiple>
+        <strong id="dropTitle">Arrastra aquí los PDF o un ZIP</strong>
+        <span id="dropSub">o haz clic para elegirlos</span>
+      </label>
 
-  <fieldset>
-    <legend>Qué quieres en el ZIP</legend>
-    <label class="opt"><input type="checkbox" id="optFirst" checked> Primera hoja de cada PDF (un archivo por PDF)</label>
-    <label class="opt"><input type="checkbox" id="optRest" checked> Resto de hojas de cada PDF (un archivo por PDF)</label>
-    <label class="opt"><input type="checkbox" id="optMerged"> Todas las primeras hojas juntas en un único PDF</label>
-  </fieldset>
+      <fieldset>
+        <legend>Qué quieres en el ZIP</legend>
+        <label class="opt"><input type="checkbox" id="optFirst" checked> Primera hoja de cada PDF</label>
+        <label class="opt"><input type="checkbox" id="optRest" checked> Resto de hojas de cada PDF</label>
+        <label class="opt"><input type="checkbox" id="optMerged"> Todas las primeras hojas juntas en un PDF</label>
+      </fieldset>
 
-  <div class="row">
-    <button id="go" disabled>Descargar ZIP</button>
-    <button id="one" class="alt" disabled>Descargar un solo PDF con todas las primeras hojas</button>
-    <button id="clear" class="sec" disabled>Vaciar lista</button>
-    <div id="bar"><div></div></div>
+      <div class="btns">
+        <button id="go" disabled>Descargar ZIP</button>
+        <button id="clear" class="sec" disabled>Vaciar lista</button>
+        <button id="one" class="alt" disabled>Descargar un solo PDF con todas las primeras hojas</button>
+      </div>
+      <div id="bar"><div></div></div>
+      <p id="status" aria-live="polite">No hay archivos todavía.</p>
+    </section>
+
+    <section class="panel">
+      <h2><span>Archivos añadidos: <span id="count">0</span></span></h2>
+      <div id="empty" class="empty">Aquí verás la lista de PDF en cuanto los añadas.</div>
+      <ul id="list" hidden></ul>
+    </section>
   </div>
-  <p id="status">No hay archivos todavía.</p>
-  <ul id="list" hidden></ul>
 
   <footer>«Descargar un solo PDF» te da directamente un PDF con la primera hoja de cada archivo, en orden alfabético. El ZIP contiene las carpetas <b>primeras_hojas</b> y <b>resto</b>. Los PDF de una sola hoja no generan archivo en «resto».</footer>
 </main>
@@ -86,11 +108,17 @@ let files = [];
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const base = n => n.replace(/\.pdf$/i, '');
 
-function render() {
+function render(added = 0) {
   list.hidden = !files.length;
+  $('empty').hidden = !!files.length;
+  $('count').textContent = files.length;
+  drop.classList.toggle('has', !!files.length);
+  $('dropTitle').textContent = files.length ? `✓ ${files.length} PDF añadidos` : 'Arrastra aquí los PDF o un ZIP';
+  $('dropSub').textContent = files.length ? 'Arrastra o haz clic para añadir más' : 'o haz clic para elegirlos';
+  if (added) { drop.classList.remove('flash'); void drop.offsetWidth; drop.classList.add('flash'); }
   list.innerHTML = files.map((f, i) =>
     `<li id="f${i}"><span class="n">${esc(f.name)}</span><span class="s">pendiente</span></li>`).join('');
-  status.textContent = files.length ? `${files.length} PDF listos para procesar.` : 'No hay archivos todavía.';
+  status.textContent = !files.length ? 'No hay archivos todavía.' : added ? `Añadidos ${added} PDF. Total: ${files.length}, listos para procesar.` : `${files.length} PDF listos para procesar.`;
   $('go').disabled = $('one').disabled = $('clear').disabled = !files.length;
   bar.style.width = '0';
 }
@@ -122,9 +150,10 @@ async function add(fl) {
     }
   }
   const seen = new Set(files.map(f => f.name + f.size));
-  files.push(...pdfs.filter(f => !seen.has(f.name + f.size)));
+  const fresh = pdfs.filter(f => !seen.has(f.name + f.size));
+  files.push(...fresh);
   files.sort((a, b) => a.name.localeCompare(b.name, 'es', {numeric: true}));
-  render();
+  render(fresh.length);
   if (notes.length) status.textContent += ' ' + notes.join(' ');
 }
 
