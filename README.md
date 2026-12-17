@@ -1,6 +1,6 @@
 # Genio del Ahorro
 
-*La fórmula secreta para separar 60 PDFs sin perder la mañana (ni que se enfríe el café).*
+*La fórmula secreta para separar 60 PDFs sin que el café se enfríe.*
 
 Página web que separa la primera hoja de muchos PDF a la vez. Todo se hace en el navegador: los archivos no se suben a ningún servidor.
 
