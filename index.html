@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Separar primera hoja de PDFs</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#111418);--card:light-dark(#fff,#1b2027);--ink:light-dark(#14181f,#e8ecf2);--mute:light-dark(#5b6472,#9aa4b2);--line:light-dark(#d9dee7,#2c333d);--acc:#d6127e;--ok:#1a8f4c;--err:#c62828}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 8px}
+p.lead{color:var(--mute);margin:0 0 24px}
+#drop{display:block;border:2px dashed var(--line);border-radius:16px;background:var(--card);padding:48px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#drop.over{border-color:var(--acc);background:light-dark(#fdeef6,#2a1621)}
+#drop strong{font-size:20px;display:block}
+#drop span{color:var(--mute)}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+#drop:focus-within{outline:3px solid var(--acc);outline-offset:3px}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:20px 0;padding:12px 16px;background:var(--card)}
+legend{font-weight:600;padding:0 6px}
+label.opt{display:flex;gap:10px;align-items:center;min-height:40px}
+label.opt input{width:20px;height:20px;accent-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;flex:1 1 200px}
+#bar div{height:100%;width:0;background:var(--acc);transition:width .1s}
+#status{color:var(--mute);font-size:15px}
+ul{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:420px;overflow:auto}
+li{display:flex;gap:12px;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:15px}
+li:first-child{border-top:0}
+li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .s{flex:none;color:var(--mute)}
+li.ok .s{color:var(--ok)}li.err .s{color:var(--err)}
+footer{margin-top:32px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Separar la primera hoja de tus PDFs</h1>
+  <p class="lead">Sube todos los PDF que quieras. Se procesan en tu navegador: no se envía nada a ningún servidor.</p>
+
+  <label id="drop">
+    <input id="file" type="file" accept="application/pdf,.pdf" multiple>
+    <strong>Arrastra aquí los PDF</strong>
+    <span>o haz clic para elegirlos</span>
+  </label>
+
+  <fieldset>
+    <legend>Qué quieres descargar</legend>
+    <label class="opt"><input type="checkbox" id="optFirst" checked> Primera hoja de cada PDF (un archivo por PDF)</label>
+    <label class="opt"><input type="checkbox" id="optRest" checked> Resto de hojas de cada PDF (un archivo por PDF)</label>
+    <label class="opt"><input type="checkbox" id="optMerged"> Todas las primeras hojas juntas en un único PDF</label>
+  </fieldset>
+
+  <div class="row">
+    <button id="go" disabled>Procesar y descargar ZIP</button>
+    <button id="clear" class="sec" disabled>Vaciar lista</button>
+    <div id="bar"><div></div></div>
+  </div>
+  <p id="status">No hay archivos todavía.</p>
+  <ul id="list" hidden></ul>
+
+  <footer>El ZIP contiene las carpetas <b>primeras_hojas</b> y <b>resto</b>. Los PDF de una sola hoja no generan archivo en «resto».</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const drop = $('drop'), input = $('file'), list = $('list'), status = $('status'), bar = $('bar').firstElementChild;
+let files = [];
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const base = n => n.replace(/\.pdf$/i, '');
+
+function render() {
+  list.hidden = !files.length;
+  list.innerHTML = files.map((f, i) =>
+    `<li id="f${i}"><span class="n">${esc(f.name)}</span><span class="s">pendiente</span></li>`).join('');
+  status.textContent = files.length ? `${files.length} PDF listos para procesar.` : 'No hay archivos todavía.';
+  $('go').disabled = $('clear').disabled = !files.length;
+  bar.style.width = '0';
+}
+
+function add(fl) {
+  const pdfs = [...fl].filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+  const seen = new Set(files.map(f => f.name + f.size));
+  files.push(...pdfs.filter(f => !seen.has(f.name + f.size)));
+  files.sort((a, b) => a.name.localeCompare(b.name, 'es', {numeric: true}));
+  render();
+}
+
+input.addEventListener('change', () => { add(input.files); input.value = ''; });
+['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => add(ev.dataTransfer.files));
+$('clear').addEventListener('click', () => { files = []; render(); });
+
+function mark(i, cls, text) {
+  const li = $('f' + i); li.className = cls; li.querySelector('.s').textContent = text;
+}
+
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+$('go').addEventListener('click', async () => {
+  const wantFirst = $('optFirst').checked, wantRest = $('optRest').checked, wantMerged = $('optMerged').checked;
+  if (!wantFirst && !wantRest && !wantMerged) { status.textContent = 'Marca al menos una opción.'; return; }
+  const { PDFDocument } = PDFLib;
+  const zip = new JSZip();
+  const merged = wantMerged ? await PDFDocument.create() : null;
+  const used = new Set();
+  let ok = 0, bad = 0;
+  $('go').disabled = $('clear').disabled = true;
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    status.textContent = `Procesando ${i + 1} de ${files.length}: ${f.name}`;
+    try {
+      const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+      const n = src.getPageCount();
+      let name = base(f.name), k = 2;
+      while (used.has(name)) name = `${base(f.name)} (${k++})`;
+      used.add(name);
+
+      if (wantFirst) {
+        const d = await PDFDocument.create();
+        const [p] = await d.copyPages(src, [0]); d.addPage(p);
+        zip.file(`primeras_hojas/${name}.pdf`, await d.save());
+      }
+      if (wantRest && n > 1) {
+        const d = await PDFDocument.create();
+        const pages = await d.copyPages(src, [...Array(n - 1).keys()].map(x => x + 1));
+        pages.forEach(p => d.addPage(p));
+        zip.file(`resto/${name}.pdf`, await d.save());
+      }
+      if (merged) {
+        const [p] = await merged.copyPages(src, [0]); merged.addPage(p);
+      }
+      mark(i, 'ok', n > 1 ? `✓ 1 + ${n - 1} hojas` : '✓ solo 1 hoja');
+      ok++;
+    } catch (e) {
+      console.error(f.name, e);
+      mark(i, 'err', '✗ no se pudo leer');
+      bad++;
+    }
+    bar.style.width = ((i + 1) / files.length * 100) + '%';
+  }
+
+  if (ok) {
+    if (merged) zip.file('todas_las_primeras_hojas.pdf', await merged.save());
+    status.textContent = 'Creando el ZIP…';
+    const blob = await zip.generateAsync({ type: 'blob' }, m => { bar.style.width = m.percent + '%'; });
+    download(blob, 'pdfs_separados.zip');
+  }
+  bar.style.width = '100%';
+  status.textContent = `Listo: ${ok} PDF procesados` + (bad ? `, ${bad} con error (revisa la lista).` : '.');
+  $('go').disabled = $('clear').disabled = false;
+});
+}
+</script>
+</body>
+</html>
