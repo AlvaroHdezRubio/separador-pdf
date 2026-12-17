@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AhorraTiempo</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#111418);--card:light-dark(#fff,#1b2027);--ink:light-dark(#14181f,#e8ecf2);--mute:light-dark(#5b6472,#9aa4b2);--line:light-dark(#d9dee7,#2c333d);--acc:#d6127e;--ok:#1a8f4c;--err:#c62828}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#111418);--card:light-dark(#fff,#1b2027);--ink:light-dark(#14181f,#e8ecf2);--mute:light-dark(#5b6472,#9aa4b2);--line:light-dark(#d9dee7,#2c333d);--acc:#f39200;--acc2:#ffc20e;--accInk:#1d1d1b;--ok:#1a8f4c;--err:#c62828}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
-h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 8px}
-p.slogan{font-size:19px;font-style:italic;color:var(--acc);margin:0 0 6px}
+header{background:linear-gradient(100deg,var(--acc2),var(--acc));color:var(--accInk);border-bottom:6px solid light-dark(#d97706,#b45309)}
+header div{max-width:860px;margin:0 auto;padding:28px 16px 24px}
+main{max-width:860px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 6px;font-weight:900;letter-spacing:-.02em}
+p.slogan{font-size:19px;font-style:italic;font-weight:600;margin:0}
 p.lead{color:var(--mute);margin:0 0 24px}
 #drop{display:block;border:2px dashed var(--line);border-radius:16px;background:var(--card);padding:48px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
-#drop.over{border-color:var(--acc);background:light-dark(#fdeef6,#2a1621)}
+#drop.over{border-color:var(--acc);background:light-dark(#fff6e0,#2a2010)}
 #drop strong{font-size:20px;display:block}
 #drop span{color:var(--mute)}
 #file{position:absolute;width:1px;height:1px;opacity:0}
@@ -23,7 +25,8 @@ legend{font-weight:600;padding:0 6px}
 label.opt{display:flex;gap:10px;align-items:center;min-height:40px}
 label.opt input{width:20px;height:20px;accent-color:var(--acc)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--acc);color:var(--accInk)}
+button.alt{background:var(--acc2)}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -40,9 +43,11 @@ footer{margin-top:32px;color:var(--mute);font-size:14px}
 </style>
 </head>
 <body>
-<main>
+<header><div>
   <h1>AhorraTiempo</h1>
   <p class="slogan">Porque la vida es demasiado corta para separar 60 PDFs a mano (y el café se enfría).</p>
+</div></header>
+<main>
   <p class="lead">Arrastra tus PDF y te devolvemos la primera hoja de cada uno separada del resto. Todo ocurre en tu navegador: no se envía nada a ningún servidor.</p>
 
   <label id="drop">
@@ -52,21 +57,22 @@ footer{margin-top:32px;color:var(--mute);font-size:14px}
   </label>
 
   <fieldset>
-    <legend>Qué quieres descargar</legend>
+    <legend>Qué quieres en el ZIP</legend>
     <label class="opt"><input type="checkbox" id="optFirst" checked> Primera hoja de cada PDF (un archivo por PDF)</label>
     <label class="opt"><input type="checkbox" id="optRest" checked> Resto de hojas de cada PDF (un archivo por PDF)</label>
     <label class="opt"><input type="checkbox" id="optMerged"> Todas las primeras hojas juntas en un único PDF</label>
   </fieldset>
 
   <div class="row">
-    <button id="go" disabled>Procesar y descargar ZIP</button>
+    <button id="go" disabled>Descargar ZIP</button>
+    <button id="one" class="alt" disabled>Descargar un solo PDF con todas las primeras hojas</button>
     <button id="clear" class="sec" disabled>Vaciar lista</button>
     <div id="bar"><div></div></div>
   </div>
   <p id="status">No hay archivos todavía.</p>
   <ul id="list" hidden></ul>
 
-  <footer>El ZIP contiene las carpetas <b>primeras_hojas</b> y <b>resto</b>. Los PDF de una sola hoja no generan archivo en «resto».</footer>
+  <footer>«Descargar un solo PDF» te da directamente un PDF con la primera hoja de cada archivo, en orden alfabético. El ZIP contiene las carpetas <b>primeras_hojas</b> y <b>resto</b>. Los PDF de una sola hoja no generan archivo en «resto».</footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -85,7 +91,7 @@ function render() {
   list.innerHTML = files.map((f, i) =>
     `<li id="f${i}"><span class="n">${esc(f.name)}</span><span class="s">pendiente</span></li>`).join('');
   status.textContent = files.length ? `${files.length} PDF listos para procesar.` : 'No hay archivos todavía.';
-  $('go').disabled = $('clear').disabled = !files.length;
+  $('go').disabled = $('one').disabled = $('clear').disabled = !files.length;
   bar.style.width = '0';
 }
 
@@ -114,15 +120,15 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-$('go').addEventListener('click', async () => {
-  const wantFirst = $('optFirst').checked, wantRest = $('optRest').checked, wantMerged = $('optMerged').checked;
+async function run(single) {
+  const wantFirst = !single && $('optFirst').checked, wantRest = !single && $('optRest').checked, wantMerged = single || $('optMerged').checked;
   if (!wantFirst && !wantRest && !wantMerged) { status.textContent = 'Marca al menos una opción.'; return; }
   const { PDFDocument } = PDFLib;
-  const zip = new JSZip();
+  const zip = single ? null : new JSZip();
   const merged = wantMerged ? await PDFDocument.create() : null;
   const used = new Set();
   let ok = 0, bad = 0;
-  $('go').disabled = $('clear').disabled = true;
+  $('go').disabled = $('one').disabled = $('clear').disabled = true;
 
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
@@ -148,7 +154,7 @@ $('go').addEventListener('click', async () => {
       if (merged) {
         const [p] = await merged.copyPages(src, [0]); merged.addPage(p);
       }
-      mark(i, 'ok', n > 1 ? `✓ 1 + ${n - 1} hojas` : '✓ solo 1 hoja');
+      mark(i, 'ok', n > 1 ? `✓ 1 + ${n - 1} ${n > 2 ? 'hojas' : 'hoja'}` : '✓ solo 1 hoja');
       ok++;
     } catch (e) {
       console.error(f.name, e);
@@ -159,15 +165,21 @@ $('go').addEventListener('click', async () => {
   }
 
   if (ok) {
-    if (merged) zip.file('todas_las_primeras_hojas.pdf', await merged.save());
-    status.textContent = 'Creando el ZIP…';
-    const blob = await zip.generateAsync({ type: 'blob' }, m => { bar.style.width = m.percent + '%'; });
-    download(blob, 'pdfs_separados.zip');
+    if (single) {
+      download(new Blob([await merged.save()], { type: 'application/pdf' }), 'todas_las_primeras_hojas.pdf');
+    } else {
+      if (merged) zip.file('todas_las_primeras_hojas.pdf', await merged.save());
+      status.textContent = 'Creando el ZIP…';
+      const blob = await zip.generateAsync({ type: 'blob' }, m => { bar.style.width = m.percent + '%'; });
+      download(blob, 'pdfs_separados.zip');
+    }
   }
   bar.style.width = '100%';
   status.textContent = `Listo: ${ok} PDF procesados` + (bad ? `, ${bad} con error (revisa la lista).` : '.');
-  $('go').disabled = $('clear').disabled = false;
-});
+  $('go').disabled = $('one').disabled = $('clear').disabled = false;
+}
+$('go').addEventListener('click', () => run(false));
+$('one').addEventListener('click', () => run(true));
 }
 </script>
 </body>
