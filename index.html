@@ -48,11 +48,11 @@ footer{margin-top:32px;color:var(--mute);font-size:14px}
   <p class="slogan">Porque la vida es demasiado corta para separar 60 PDFs a mano (y el café se enfría).</p>
 </div></header>
 <main>
-  <p class="lead">Arrastra tus PDF y te devolvemos la primera hoja de cada uno separada del resto. Todo ocurre en tu navegador: no se envía nada a ningún servidor.</p>
+  <p class="lead">Arrastra tus PDF (sueltos o dentro de un ZIP) y te devolvemos la primera hoja de cada uno separada del resto. Todo ocurre en tu navegador: no se envía nada a ningún servidor.</p>
 
   <label id="drop">
-    <input id="file" type="file" accept="application/pdf,.pdf" multiple>
-    <strong>Arrastra aquí los PDF</strong>
+    <input id="file" type="file" accept="application/pdf,.pdf,application/zip,.zip" multiple>
+    <strong>Arrastra aquí los PDF o un ZIP</strong>
     <span>o haz clic para elegirlos</span>
   </label>
 
@@ -95,12 +95,37 @@ function render() {
   bar.style.width = '0';
 }
 
-function add(fl) {
-  const pdfs = [...fl].filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+const isZip = f => /\.zip$/i.test(f.name) || /zip/.test(f.type);
+
+async function unzip(z) {
+  const zip = await JSZip.loadAsync(z);
+  const entries = Object.values(zip.files).filter(e => !e.dir && /\.pdf$/i.test(e.name) && !/(^|\/)(__MACOSX|\.)/.test(e.name));
+  return Promise.all(entries.map(async e =>
+    new File([await e.async('blob')], e.name.split('/').pop(), { type: 'application/pdf' })));
+}
+
+async function add(fl) {
+  fl = [...fl];
+  const zips = fl.filter(f => isZip(f) && !isPdf(f));
+  const pdfs = fl.filter(isPdf);
+  const notes = [];
+  for (const z of zips) {
+    status.textContent = `Abriendo ${z.name}…`;
+    try {
+      const got = await unzip(z);
+      pdfs.push(...got);
+      if (!got.length) notes.push(`${z.name} no contiene ningún PDF.`);
+    } catch (e) {
+      console.error(z.name, e);
+      notes.push(`No se pudo abrir ${z.name}.`);
+    }
+  }
   const seen = new Set(files.map(f => f.name + f.size));
   files.push(...pdfs.filter(f => !seen.has(f.name + f.size)));
   files.sort((a, b) => a.name.localeCompare(b.name, 'es', {numeric: true}));
   render();
+  if (notes.length) status.textContent += ' ' + notes.join(' ');
 }
 
 input.addEventListener('change', () => { add(input.files); input.value = ''; });

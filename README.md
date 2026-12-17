@@ -6,7 +6,7 @@ Página web que separa la primera hoja de muchos PDF a la vez. Todo se hace en e
 
 ## Uso
 
-1. Abre la página y arrastra los PDF (o haz clic para elegirlos).
+1. Abre la página y arrastra los PDF o un ZIP que los contenga (o haz clic para elegirlos).
 2. Marca qué quieres descargar: la primera hoja de cada PDF, el resto de hojas, y/o todas las primeras hojas juntas en un único PDF.
 3. Pulsa **Procesar y descargar ZIP**. Recibirás `pdfs_separados.zip` con las carpetas `primeras_hojas/` y `resto/`.
 
