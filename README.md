@@ -1,4 +1,6 @@
-# separador-pdf
+# AhorraTiempo
+
+*Porque la vida es demasiado corta para separar 60 PDFs a mano (y el café se enfría).*
 
 Página web que separa la primera hoja de muchos PDF a la vez. Todo se hace en el navegador: los archivos no se suben a ningún servidor.
 

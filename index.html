@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Separar primera hoja de PDFs</title>
+<title>AhorraTiempo</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#111418);--card:light-dark(#fff,#1b2027);--ink:light-dark(#14181f,#e8ecf2);--mute:light-dark(#5b6472,#9aa4b2);--line:light-dark(#d9dee7,#2c333d);--acc:#d6127e;--ok:#1a8f4c;--err:#c62828}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
 h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 8px}
+p.slogan{font-size:19px;font-style:italic;color:var(--acc);margin:0 0 6px}
 p.lead{color:var(--mute);margin:0 0 24px}
 #drop{display:block;border:2px dashed var(--line);border-radius:16px;background:var(--card);padding:48px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
 #drop.over{border-color:var(--acc);background:light-dark(#fdeef6,#2a1621)}
@@ -40,8 +41,9 @@ footer{margin-top:32px;color:var(--mute);font-size:14px}
 </head>
 <body>
 <main>
-  <h1>Separar la primera hoja de tus PDFs</h1>
-  <p class="lead">Sube todos los PDF que quieras. Se procesan en tu navegador: no se envía nada a ningún servidor.</p>
+  <h1>AhorraTiempo</h1>
+  <p class="slogan">Porque la vida es demasiado corta para separar 60 PDFs a mano (y el café se enfría).</p>
+  <p class="lead">Arrastra tus PDF y te devolvemos la primera hoja de cada uno separada del resto. Todo ocurre en tu navegador: no se envía nada a ningún servidor.</p>
 
   <label id="drop">
     <input id="file" type="file" accept="application/pdf,.pdf" multiple>
