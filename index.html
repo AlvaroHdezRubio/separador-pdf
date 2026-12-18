@@ -32,7 +32,7 @@ legend{font-weight:600;padding:0 6px;font-size:14px}
 label.opt{display:flex;gap:10px;align-items:center;min-height:34px;font-size:15px}
 label.opt input{width:20px;height:20px;accent-color:var(--acc)}
 .btns{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-#one{grid-column:1/-1}
+.hint{margin:4px 0 2px;font-size:13px;color:var(--mute)}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:var(--accInk)}
 button.alt{background:var(--acc2)}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -72,16 +72,16 @@ footer{margin-top:20px;color:var(--mute);font-size:13px}
       </label>
 
       <fieldset>
-        <legend>Qué quieres en el ZIP</legend>
-        <label class="opt"><input type="checkbox" id="optFirst" checked> Primera hoja de cada PDF</label>
-        <label class="opt"><input type="checkbox" id="optRest" checked> Resto de hojas de cada PDF</label>
-        <label class="opt"><input type="checkbox" id="optMerged"> Todas las primeras hojas juntas en un PDF</label>
+        <legend>Qué quieres descargar</legend>
+        <label class="opt"><input type="radio" name="mode" value="merged" checked> Un solo PDF con todas las primeras hojas</label>
+        <label class="opt"><input type="radio" name="mode" value="each"> Cada primera hoja en su propio PDF (archivos sueltos, sin ZIP)</label>
+        <label class="opt"><input type="radio" name="mode" value="zip"> Un ZIP con las primeras hojas y el resto de hojas</label>
+        <p id="hint" class="hint" hidden>El navegador puede preguntarte si permites descargar varios archivos: dile que sí.</p>
       </fieldset>
 
       <div class="btns">
-        <button id="go" disabled>Descargar ZIP</button>
+        <button id="go" disabled>Descargar</button>
         <button id="clear" class="sec" disabled>Vaciar lista</button>
-        <button id="one" class="alt" disabled>Descargar un solo PDF con todas las primeras hojas</button>
       </div>
       <div id="bar"><div></div></div>
       <p id="status" aria-live="polite">No hay archivos todavía.</p>
@@ -94,7 +94,7 @@ footer{margin-top:20px;color:var(--mute);font-size:13px}
     </section>
   </div>
 
-  <footer>«Descargar un solo PDF» te da directamente un PDF con la primera hoja de cada archivo, en orden alfabético. El ZIP contiene las carpetas <b>primeras_hojas</b> y <b>resto</b>. Los PDF de una sola hoja no generan archivo en «resto».</footer>
+  <footer>Por defecto descargas un único PDF con la primera hoja de cada archivo, en orden alfabético. Si eliges «cada primera hoja en su propio PDF», se descarga un archivo por PDF, terminado en <b>_hoja1</b>. El ZIP contiene las carpetas <b>primeras_hojas</b> y <b>resto</b>; los PDF de una sola hoja no generan archivo en «resto».</footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -119,7 +119,7 @@ function render(added = 0) {
   list.innerHTML = files.map((f, i) =>
     `<li id="f${i}"><span class="n">${esc(f.name)}</span><span class="s">pendiente</span></li>`).join('');
   status.textContent = !files.length ? 'No hay archivos todavía.' : added ? `Añadidos ${added} PDF. Total: ${files.length}, listos para procesar.` : `${files.length} PDF listos para procesar.`;
-  $('go').disabled = $('one').disabled = $('clear').disabled = !files.length;
+  $('go').disabled = $('clear').disabled = !files.length;
   bar.style.width = '0';
 }
 
@@ -174,15 +174,19 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-async function run(single) {
-  const wantFirst = !single && $('optFirst').checked, wantRest = !single && $('optRest').checked, wantMerged = single || $('optMerged').checked;
-  if (!wantFirst && !wantRest && !wantMerged) { status.textContent = 'Marca al menos una opción.'; return; }
+const mode = () => document.querySelector('input[name=mode]:checked').value;
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { $('hint').hidden = mode() !== 'each'; }));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function run() {
+  const m = mode();
   const { PDFDocument } = PDFLib;
-  const zip = single ? null : new JSZip();
-  const merged = wantMerged ? await PDFDocument.create() : null;
+  const zip = m === 'zip' ? new JSZip() : null;
+  const merged = m === 'merged' ? await PDFDocument.create() : null;
+  const singles = [];
   const used = new Set();
   let ok = 0, bad = 0;
-  $('go').disabled = $('one').disabled = $('clear').disabled = true;
+  $('go').disabled = $('clear').disabled = true;
 
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
@@ -194,19 +198,20 @@ async function run(single) {
       while (used.has(name)) name = `${base(f.name)} (${k++})`;
       used.add(name);
 
-      if (wantFirst) {
+      if (merged) {
+        const [p] = await merged.copyPages(src, [0]); merged.addPage(p);
+      } else {
         const d = await PDFDocument.create();
         const [p] = await d.copyPages(src, [0]); d.addPage(p);
-        zip.file(`primeras_hojas/${name}.pdf`, await d.save());
+        const bytes = await d.save();
+        if (zip) zip.file(`primeras_hojas/${name}.pdf`, bytes);
+        else singles.push([bytes, `${name}_hoja1.pdf`]);
       }
-      if (wantRest && n > 1) {
+      if (zip && n > 1) {
         const d = await PDFDocument.create();
         const pages = await d.copyPages(src, [...Array(n - 1).keys()].map(x => x + 1));
         pages.forEach(p => d.addPage(p));
         zip.file(`resto/${name}.pdf`, await d.save());
-      }
-      if (merged) {
-        const [p] = await merged.copyPages(src, [0]); merged.addPage(p);
       }
       mark(i, 'ok', n > 1 ? `✓ 1 + ${n - 1} ${n > 2 ? 'hojas' : 'hoja'}` : '✓ solo 1 hoja');
       ok++;
@@ -219,21 +224,26 @@ async function run(single) {
   }
 
   if (ok) {
-    if (single) {
+    if (merged) {
       download(new Blob([await merged.save()], { type: 'application/pdf' }), 'todas_las_primeras_hojas.pdf');
-    } else {
-      if (merged) zip.file('todas_las_primeras_hojas.pdf', await merged.save());
+    } else if (zip) {
       status.textContent = 'Creando el ZIP…';
-      const blob = await zip.generateAsync({ type: 'blob' }, m => { bar.style.width = m.percent + '%'; });
+      const blob = await zip.generateAsync({ type: 'blob' }, p => { bar.style.width = p.percent + '%'; });
       download(blob, 'pdfs_separados.zip');
+    } else {
+      for (let j = 0; j < singles.length; j++) {
+        status.textContent = `Descargando ${j + 1} de ${singles.length}…`;
+        bar.style.width = ((j + 1) / singles.length * 100) + '%';
+        download(new Blob([singles[j][0]], { type: 'application/pdf' }), singles[j][1]);
+        await wait(300);
+      }
     }
   }
   bar.style.width = '100%';
   status.textContent = `Listo: ${ok} PDF procesados` + (bad ? `, ${bad} con error (revisa la lista).` : '.');
-  $('go').disabled = $('one').disabled = $('clear').disabled = false;
+  $('go').disabled = $('clear').disabled = false;
 }
-$('go').addEventListener('click', () => run(false));
-$('one').addEventListener('click', () => run(true));
+$('go').addEventListener('click', run);
 }
 </script>
 </body>
